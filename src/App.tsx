@@ -88,12 +88,26 @@ const fallbackPosts: Post[] = [
   },
 ];
 
+function isAdminRecoveryUrl() {
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  return query.get('admin-recovery') === '1' || hash.get('type') === 'recovery';
+}
+
+function isAdminUrl() {
+  return window.location.hash === '#admin' || isAdminRecoveryUrl();
+}
+
 function App() {
-  const [isAdmin, setIsAdmin] = useState(window.location.hash === '#admin' || new URLSearchParams(window.location.search).get('admin-recovery') === '1');
+  const [isAdmin, setIsAdmin] = useState(isAdminUrl);
   useEffect(() => {
-    const onHash = () => setIsAdmin(window.location.hash === '#admin' || new URLSearchParams(window.location.search).get('admin-recovery') === '1');
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    const onLocationChange = () => setIsAdmin(isAdminUrl());
+    window.addEventListener('hashchange', onLocationChange);
+    window.addEventListener('popstate', onLocationChange);
+    return () => {
+      window.removeEventListener('hashchange', onLocationChange);
+      window.removeEventListener('popstate', onLocationChange);
+    };
   }, []);
   return isAdmin ? <Admin /> : <Storefront />;
 }
@@ -480,7 +494,7 @@ function Admin() {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginSubmitting, setLoginSubmitting] = useState(false);
-  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(isAdminRecoveryUrl());
   const [recoverySubmitting, setRecoverySubmitting] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
