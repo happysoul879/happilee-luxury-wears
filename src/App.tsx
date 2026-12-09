@@ -88,9 +88,9 @@ const fallbackPosts: Post[] = [
 ];
 
 function App() {
-  const [isAdmin, setIsAdmin] = useState(window.location.hash === '#admin');
+  const [isAdmin, setIsAdmin] = useState(window.location.hash === '#admin' || new URLSearchParams(window.location.search).get('admin-recovery') === '1');
   useEffect(() => {
-    const onHash = () => setIsAdmin(window.location.hash === '#admin');
+    const onHash = () => setIsAdmin(window.location.hash === '#admin' || new URLSearchParams(window.location.search).get('admin-recovery') === '1');
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -449,6 +449,10 @@ function Admin() {
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginSubmitting, setLoginSubmitting] = useState(false);
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [recoverySubmitting, setRecoverySubmitting] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [authorized, setAuthorized] = useState(false);
   const [editing, setEditing] = useState<Post | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -464,6 +468,16 @@ function Admin() {
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
+  useEffect(() => {
+    const { data: { subscription } } = auth.onAuthStateChange(event => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMode(true);
+        setNotice('Choose a new password for your admin account.');
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
   useEffect(() => {
     let active = true;
     const checkAccess = async () => {
@@ -511,6 +525,50 @@ function Admin() {
       setNotice(code === 'invalid_credentials' ? 'The email or password is incorrect. Please try again.' : 'Admin sign-in was not completed. Please check your details and try again.');
     } finally {
       setLoginSubmitting(false);
+    }
+  };
+
+  const requestPasswordReset = async () => {
+    const email = loginEmail.trim();
+    if (!email) {
+      setNotice('Enter your admin email address first.');
+      return;
+    }
+    setNotice('');
+    setLoginSubmitting(true);
+    try {
+      await auth.sendPasswordReset(email);
+      setNotice('If this email belongs to an account, a password reset link has been sent. Check your inbox and spam folder.');
+    } catch {
+      setNotice('We could not send the reset email. Check the email address and try again.');
+    } finally {
+      setLoginSubmitting(false);
+    }
+  };
+
+  const saveNewPassword = async () => {
+    if (newPassword.length < 8) {
+      setNotice('Your new password must be at least 8 characters long.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setNotice('The passwords do not match.');
+      return;
+    }
+    setRecoverySubmitting(true);
+    setNotice('');
+    try {
+      await auth.updatePassword(newPassword);
+      setRecoveryMode(false);
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setLoginPassword('');
+      setNotice('Your password has been updated. Sign in with your new password.');
+      await auth.signOut();
+    } catch {
+      setNotice('We could not update your password. Please open the latest reset email and try again.');
+    } finally {
+      setRecoverySubmitting(false);
     }
   };
 
@@ -676,7 +734,24 @@ function Admin() {
     return <div className="admin admin-login-screen"><section className="admin-login-card"><p className="kicker">HAPPIL<span>EE</span> / PRIVATE ACCESS</p><h1>Admin portal</h1><p>Checking your secure access…</p></section></div>;
   }
   if (!authorized) {
-    return <div className="admin admin-login-screen"><section className="admin-login-card"><p className="kicker">HAPPIL<span>EE</span> / PRIVATE ACCESS</p><h1>Admin sign in</h1><p>Sign in with the authorized store administrator account to manage products, orders and settings.</p><form onSubmit={e => { e.preventDefault(); void signIn(); }}><label htmlFor="admin-email">Email address</label><input id="admin-email" type="email" autoComplete="username" required value={loginEmail} onChange={e => setLoginEmail(e.target.value)} placeholder="Admin email address"/><label htmlFor="admin-password">Password</label><input id="admin-password" type="password" autoComplete="current-password" required value={loginPassword} onChange={e => setLoginPassword(e.target.value)} placeholder="Your password"/>{notice && <p className="admin-login-error" role="alert">{notice}</p>}<button className="save-btn" type="submit" disabled={loginSubmitting}>{loginSubmitting ? 'Signing in…' : 'Sign in securely'}</button></form><a className="admin-login-back" href="#">← Back to storefront</a></section></div>;
+    return <div className="admin admin-login-screen"><section className="admin-login-card"><p className="kicker">HAPPIL<span>EE</span> / PRIVATE ACCESS</p><h1>{recoveryMode ? 'Set a new password' : 'Admin sign in'}</h1><p>{recoveryMode ? 'Choose a new secure password for your store administrator account.' : 'Sign in with the authorized store administrator account to manage products, orders and settings.'}</p>
+      {recoveryMode ? (
+        <form onSubmit={e => { e.preventDefault(); void saveNewPassword(); }}>
+          <label htmlFor="new-admin-password">New password</label><input id="new-admin-password" type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters"/>
+          <label htmlFor="confirm-admin-password">Confirm new password</label><input id="confirm-admin-password" type="password" autoComplete="new-password" minLength={8} required value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} placeholder="Enter your new password again"/>
+          {notice && <p className="admin-login-error" role="alert">{notice}</p>}
+          <button className="save-btn" type="submit" disabled={recoverySubmitting}>{recoverySubmitting ? 'Updating password…' : 'Update password'}</button>
+        </form>
+      ) : (
+        <form onSubmit={e => { e.preventDefault(); void signIn(); }}>
+          <label htmlFor="admin-email">Email address</label><input id="admin-email" type="email" autoComplete="username" required value={loginEmail} onChange={e => setLoginEmail(e.target.value)} placeholder="Admin email address"/>
+          <label htmlFor="admin-password">Password</label><input id="admin-password" type="password" autoComplete="current-password" required value={loginPassword} onChange={e => setLoginPassword(e.target.value)} placeholder="Your password"/>
+          <button type="button" className="admin-forgot-link" onClick={() => void requestPasswordReset()} disabled={loginSubmitting}>{loginSubmitting ? 'Sending reset link…' : 'Forgot password?'}</button>
+          {notice && <p className="admin-login-error" role="alert">{notice}</p>}
+          <button className="save-btn" type="submit" disabled={loginSubmitting}>{loginSubmitting ? 'Signing in…' : 'Sign in securely'}</button>
+        </form>
+      )}
+      <a className="admin-login-back" href="#">← Back to storefront</a></section></div>;
   }
   return (
     <div className="admin">
