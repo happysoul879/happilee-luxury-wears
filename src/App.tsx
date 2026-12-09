@@ -621,14 +621,6 @@ function Admin() {
     }
   };
 
-  if (authLoading) {
-    return <div className="admin-login"><div className="login-card"><p className="kicker">HAPPIL<span>EE</span> ADMIN</p><h1>Checking access…</h1><p>Verifying your secure admin session.</p></div></div>;
-  }
-
-  if (!authorized) {
-    return <div className="admin-login"><div className="login-card"><a className="logo" href="#"><span className="text-wordmark">Happilee</span></a><p className="kicker">PRIVATE ADMIN</p><h1>Admin sign in</h1><p>Sign in with the authorized admin account to manage Happilee Luxury Wears.</p>{notice && <div className="admin-notice"><X size={15} />{notice}</div>}<button className="admin-add login-button" onClick={() => void signIn()}>Sign in securely</button><a href="#">← Back to store</a></div></div>;
-  }
-
   const save = async (data: Omit<Post, 'id'>, id?: string) => {
     try {
       if (id) await api.put(`/api/posts/${id}`, data);
