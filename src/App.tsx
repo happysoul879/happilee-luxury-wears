@@ -347,11 +347,6 @@ function Storefront() {
             </a>
           </div>
           <div className="hero-art">
-            <div className="hero-word">
-              HAPPIL
-              <br />
-              EE
-            </div>
             <div className="hero-card">
               <span>NEW SEASON</span>
               <strong>01 / 26</strong>
