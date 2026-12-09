@@ -23,7 +23,7 @@ function normalize(data:any){
 async function request(method:string,path:string,body?:any){
  const session=(await supabase.auth.getSession()).data.session;
  const token=session?.access_token;
- let endpoint=path.replace(/^\\/api/,'');
+ let endpoint=path.replace(/^\/api/,'');
  let payload=body;
  if(endpoint==='/admin/logo'){endpoint='/admin/upload';payload={...body,kind:'logo'};}
  if(endpoint==='/admin/post-image'){endpoint='/admin/upload';payload={...body,kind:'product'};}
