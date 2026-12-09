@@ -437,7 +437,6 @@ function Storefront() {
       <footer>
         <span>© 2026 Happilee Luxury Wears</span>
         <span>Designed for the culture.</span>
-        <a href="#admin">Admin</a>
       </footer>
     </div>
   );
@@ -447,6 +446,9 @@ function Admin() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [authLoading, setAuthLoading] = useState(true);
   const [userEmail, setUserEmail] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginSubmitting, setLoginSubmitting] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [editing, setEditing] = useState<Post | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -490,8 +492,9 @@ function Admin() {
 
   const signIn = async () => {
     setNotice('');
+    setLoginSubmitting(true);
     try {
-      await auth.signIn();
+      await auth.signIn(loginEmail.trim(), loginPassword);
       const user = await auth.getUser();
       if (!user?.email) throw new Error('No email returned');
       const access = await api.get('/api/admin/check');
@@ -505,7 +508,9 @@ function Admin() {
       }
     } catch (err) {
       const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
-      setNotice(code === 'popup_blocked' ? 'Please allow pop-ups to sign in.' : 'Admin sign-in was not completed.');
+      setNotice(code === 'invalid_credentials' ? 'The email or password is incorrect. Please try again.' : 'Admin sign-in was not completed. Please check your details and try again.');
+    } finally {
+      setLoginSubmitting(false);
     }
   };
 
@@ -675,6 +680,12 @@ function Admin() {
     setShowForm(true);
     setAdminMenuOpen(false);
   };
+  if (authLoading) {
+    return <div className="admin admin-login-screen"><section className="admin-login-card"><p className="kicker">HAPPIL<span>EE</span> / PRIVATE ACCESS</p><h1>Admin portal</h1><p>Checking your secure access…</p></section></div>;
+  }
+  if (!authorized) {
+    return <div className="admin admin-login-screen"><section className="admin-login-card"><p className="kicker">HAPPIL<span>EE</span> / PRIVATE ACCESS</p><h1>Admin sign in</h1><p>Sign in with the authorized store administrator account to manage products, orders and settings.</p><form onSubmit={e => { e.preventDefault(); void signIn(); }}><label htmlFor="admin-email">Email address</label><input id="admin-email" type="email" autoComplete="username" required value={loginEmail} onChange={e => setLoginEmail(e.target.value)} placeholder="Admin email address"/><label htmlFor="admin-password">Password</label><input id="admin-password" type="password" autoComplete="current-password" required value={loginPassword} onChange={e => setLoginPassword(e.target.value)} placeholder="Your password"/>{notice && <p className="admin-login-error" role="alert">{notice}</p>}<button className="save-btn" type="submit" disabled={loginSubmitting}>{loginSubmitting ? 'Signing in…' : 'Sign in securely'}</button></form><a className="admin-login-back" href="#">← Back to storefront</a></section></div>;
+  }
   return (
     <div className="admin">
       <header className="admin-topbar">
