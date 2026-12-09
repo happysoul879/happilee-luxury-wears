@@ -16,6 +16,7 @@ import {
   MessageCircle,
   Music2,
   Ghost,
+  Heart,
 } from 'lucide-react';
 
 type Post = {
@@ -114,6 +115,8 @@ function Storefront() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Post | null>(null);
   const [selectedSize, setSelectedSize] = useState('');
+  const [savedProducts, setSavedProducts] = useState<string[]>([]);
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [notice, setNotice] = useState('');
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
@@ -184,11 +187,12 @@ function Storefront() {
         p =>
           p.published &&
           (category === 'All' || p.category === category) &&
+          (!showSavedOnly || savedProducts.includes(p.id)) &&
           `${p.title} ${p.description}`
             .toLowerCase()
             .includes(search.toLowerCase())
       ),
-    [posts, category, search]
+    [posts, category, search, showSavedOnly, savedProducts]
   );
   const addBag = (post: Post, size?: string) => {
     const sizes = post.sizes ?? [];
@@ -205,6 +209,7 @@ function Storefront() {
     setTimeout(() => setNotice(''), 2200);
   };
   const updateQuantity = (postId: string, quantity: number) => setCart(current => quantity <= 0 ? current.filter(item => item.postId !== postId) : current.map(item => item.postId === postId ? { ...item, quantity } : item));
+  const toggleSaved = (postId: string) => setSavedProducts(current => current.includes(postId) ? current.filter(id => id !== postId) : [...current, postId]);
   const subscribe = async () => {
     const email = newsletterEmail.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setNotice('Please enter a valid email address.'); return; }
@@ -345,6 +350,19 @@ function Storefront() {
           <span>LAGOS → WORLDWIDE</span>
           <span>BUILT FOR THE BOLD</span>
         </section>
+        <section className="campaign-intro" aria-label="Happilee campaign">
+          <div className="campaign-photo">
+            <span className="campaign-stamp">H / 01</span>
+            <span className="campaign-photo-caption">CITY UNIFORM · 2026</span>
+          </div>
+          <div className="campaign-copy">
+            <p className="kicker">NOT MADE TO BLEND IN</p>
+            <h2>Move in your<br /><em>own direction.</em></h2>
+            <p>Everyday pieces. Unmistakable presence. Discover considered streetwear made for your pace, your city and your own kind of energy.</p>
+            <a href="#shop">Explore the collection <ArrowRight size={16} /></a>
+            <span className="campaign-index">HAPPIL<span>EE</span> — INDEPENDENT STREET CULTURE</span>
+          </div>
+        </section>
         <section className="shop-section" id="shop">
           <div className="section-head">
             <div>
@@ -352,6 +370,7 @@ function Storefront() {
               <h2>Latest drops</h2>
             </div>
             <div className="shop-controls">
+              <button type="button" className={showSavedOnly ? 'saved-toggle active' : 'saved-toggle'} onClick={() => setShowSavedOnly(value => !value)}><Heart size={14} fill={showSavedOnly ? 'currentColor' : 'none'} /> Saved ({savedProducts.length})</button>
               <div className="categories">
                 {categories.map(c => (
                   <button
@@ -376,7 +395,9 @@ function Storefront() {
                       HAPPIL<span>EE</span>
                     </div>
                   )}
-                  <span className="product-index">0{i + 1}</span>\n                  <span className={Number(post.stock ?? 10) <= 0 ? 'stock-pill out' : 'stock-pill'}>{Number(post.stock ?? 10) <= 0 ? 'Sold out' : 'In stock'}</span>
+                  <span className="product-index">0{i + 1}</span>
+                  <button type="button" className={savedProducts.includes(post.id) ? 'wishlist-btn active' : 'wishlist-btn'} aria-label={savedProducts.includes(post.id) ? `Remove ${post.title} from saved items` : `Save ${post.title}`} aria-pressed={savedProducts.includes(post.id)} onClick={e => { e.stopPropagation(); toggleSaved(post.id); }}><Heart size={17} fill={savedProducts.includes(post.id) ? 'currentColor' : 'none'} /></button>
+                  <span className={Number(post.stock ?? 10) <= 0 ? 'stock-pill out' : 'stock-pill'}>{Number(post.stock ?? 10) <= 0 ? 'Sold out' : 'In stock'}</span>
                   <button
                     className="bag-btn"
                     onClick={e => { e.stopPropagation(); addBag(post); }}
@@ -395,6 +416,16 @@ function Storefront() {
               </article>
             ))}
           </div>
+          {filtered.length === 0 && <div className="empty-products"><p>{showSavedOnly ? 'No saved pieces yet.' : 'No pieces match your search.'}</p><button type="button" onClick={() => { setShowSavedOnly(false); setCategory('All'); setSearch(''); }}>View all pieces</button></div>}
+        </section>
+        <section className="lookbook" id="lookbook">
+          <div className="lookbook-heading"><div><p className="kicker">THE HAPPilee EDIT</p><h2>Styled in the<br /><em>real world.</em></h2></div><p>More than a fit. A point of view. Explore the mood behind the pieces and find your own way to wear them.</p></div>
+          <div className="lookbook-grid">
+            <a className="lookbook-tile lookbook-tile-tall" href="#shop"><img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1100&q=85" alt="Streetwear editorial look" loading="lazy" /><span>01 / THE EVERYDAY</span></a>
+            <a className="lookbook-tile" href="#shop"><img src="https://images.unsplash.com/photo-1523398002811-999ca8dec234?auto=format&fit=crop&w=1000&q=85" alt="Urban fashion styling" loading="lazy" /><span>02 / CITY UNIFORM</span></a>
+            <a className="lookbook-tile" href="#shop"><img src="https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=1000&q=85" alt="Premium streetwear outerwear" loading="lazy" /><span>03 / AFTER HOURS</span></a>
+          </div>
+          <a className="lookbook-link" href="#shop">Find your uniform <ArrowRight size={16} /></a>
         </section>
         <section className="manifesto" id="story">          <div className="manifesto-number">02</div>
           <div>
