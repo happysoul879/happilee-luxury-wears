@@ -127,8 +127,7 @@ function Storefront() {
     api
       .get('/api/posts')
       .then(r => {
-        if (Array.isArray(r.data?.posts) && r.data.posts.length)
-          setPosts(r.data.posts);
+        if (Array.isArray(r.data?.posts)) setPosts(r.data.posts);
       })
       .catch(() => undefined);
   }, []);
