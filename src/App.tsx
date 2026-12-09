@@ -466,10 +466,6 @@ function Admin() {
   useEffect(() => {
     let active = true;
     const checkAccess = async () => {
-      if (!auth.isSignedIn()) {
-        if (active) setAuthLoading(false);
-        return;
-      }
       try {
         const user = await auth.getUser();
         if (!user?.email) {
