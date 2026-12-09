@@ -36,6 +36,6 @@ export const api={get:(path:string)=>request('GET',path),post:(path:string,body:
 export const auth={
  isSignedIn:()=>Boolean((supabase.auth as any)._currentSession),
  getUser:async()=>{const {data}=await supabase.auth.getUser();return data.user;},
- signIn:async()=>{const email=window.prompt('Admin email address:');if(!email)throw new Error('Sign in cancelled');const password=window.prompt('Admin password:');if(!password)throw new Error('Sign in cancelled');const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;},
+ signIn:async(email:string,password:string)=>{const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;},
  signOut:async()=>{await supabase.auth.signOut();}
 };
