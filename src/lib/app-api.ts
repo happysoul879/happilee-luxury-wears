@@ -38,7 +38,7 @@ export const auth={
  getUser:async()=>{const {data}=await supabase.auth.getUser();return data.user;},
  signIn:async(email:string,password:string)=>{const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;},
  signOut:async()=>{await supabase.auth.signOut();},
- sendPasswordReset:async(email:string)=>{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:`${window.location.origin}/?admin-recovery=1`});if(error)throw error;},
+ sendPasswordReset:async(email:string)=>{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:'https://happilee-luxury-wears.vercel.app/?admin-recovery=1'});if(error)throw error;},
  updatePassword:async(password:string)=>{const {error}=await supabase.auth.updateUser({password});if(error)throw error;},
  onAuthStateChange:(callback:(event:string,session:any)=>void)=>supabase.auth.onAuthStateChange(callback)
 };
